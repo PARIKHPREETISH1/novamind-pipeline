@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Persona {
+  STRATEGIST
+  BUILDER
+  EXPLORER
+}
+
+enum CampaignStatus {
+  DRAFT
+  APPROVED
+  SENT
+}
+
+enum NewsletterStatus {
+  DRAFT
+  APPROVED
+  SENT
+}
+
+model Contact {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  firstName        String
+  lastName         String
+  persona          Persona
+  hubspotContactId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("contacts")
+}
+
+model Campaign {
+  id                String         @id @default(cuid())
+  topic             String
+  status            CampaignStatus @default(DRAFT)
+  blogDraft         String
+  blogOutline       String
+  hubspotCampaignId String?
+  sentAt            DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  newsletters       Newsletter[]
+  metrics           CampaignMetrics?
+
+  @@map("campaigns")
+}
+
+model Newsletter {
+  id             String           @id @default(cuid())
+  campaignId     String
+  campaign       Campaign         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  persona        Persona
+  subject        String
+  body           String
+  status         NewsletterStatus @default(DRAFT)
+  hubspotEmailId String?
+  approvedAt     DateTime?
+  sentAt         DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  metrics        NewsletterMetrics?
+
+  @@map("newsletters")
+}
+
+model CampaignMetrics {
+  id            String   @id @default(cuid())
+  campaignId    String   @unique
+  campaign      Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  totalContacts Int
+  totalSent     Int
+  fetchedAt     DateTime @default(now())
+
+  @@map("campaign_metrics")
+}
+
+model NewsletterMetrics {
+  id               String     @id @default(cuid())
+  newsletterId     String     @unique
+  newsletter       Newsletter @relation(fields: [newsletterId], references: [id], onDelete: Cascade)
+  persona          Persona
+  openRate         Float
+  clickRate        Float
+  unsubscribeRate  Float
+  totalDelivered   Int
+  totalOpens       Int
+  totalClicks      Int
+  aiSummary        String?
+  recordedAt       DateTime   @default(now())
+
+  @@map("newsletter_metrics")
+}
+
+model TopicSuggestion {
+  id                   String   @id @default(cuid())
+  suggestedTopic       String
+  rationale            String
+  basedOnMetricsSince  DateTime
+  createdAt            DateTime @default(now())
+
+  @@map("topic_suggestions")
+}
